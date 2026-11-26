@@ -1,9 +1,10 @@
-
 import 'package:flutter/material.dart';
 import 'package:raporpaud/screens/data_siswa_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../widgets/bottom_navbar.dart';
 import '../dashboard_screen.dart';
+import '../pengaturan_screen.dart';
 
 class AbsensiScreen extends StatefulWidget {
   const AbsensiScreen({super.key});
@@ -16,6 +17,14 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
   final supabase = Supabase.instance.client;
 
   final Color primaryBlue = const Color(0xFF1765D9);
+
+  // WARNA YANG MENGIKUTI TEMA APLIKASI
+  Color get warnaLatar => Theme.of(context).scaffoldBackgroundColor;
+  Color get warnaCard => Theme.of(context).cardColor;
+  Color get warnaTeks => Theme.of(context).colorScheme.onSurface;
+  Color get warnaTeksSekunder =>
+      Theme.of(context).colorScheme.onSurfaceVariant;
+  Color get warnaBorder => Theme.of(context).dividerColor;
 
   DateTime selectedDate = DateTime.now();
   String selectedGroup = 'Kelompok A';
@@ -112,8 +121,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
     attendance = {};
 
     for (final item in data) {
-      attendance[item['siswa_id'].toString()] =
-          item['status'].toString();
+      attendance[item['siswa_id'].toString()] = item['status'].toString();
     }
   }
 
@@ -145,6 +153,12 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
       initialDate: selectedDate,
       firstDate: DateTime(2020),
       lastDate: DateTime.now(),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context),
+          child: child!,
+        );
+      },
     );
 
     if (picked != null) {
@@ -199,10 +213,10 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: warnaCard,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: const Color(0xFFEAF0FA),
+          color: warnaBorder,
         ),
         boxShadow: [
           BoxShadow(
@@ -234,9 +248,9 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
               children: [
                 Text(
                   judul,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: Colors.grey,
+                    color: warnaTeksSekunder,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -270,19 +284,17 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: selected ? primaryBlue : Colors.white,
+            color: selected ? primaryBlue : warnaCard,
             borderRadius: BorderRadius.circular(30),
             border: Border.all(
-              color: selected
-                  ? primaryBlue
-                  : const Color(0xFFDCE3EF),
+              color: selected ? primaryBlue : warnaBorder,
             ),
           ),
           child: Text(
             kelompok,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: selected ? Colors.white : Colors.black87,
+              color: selected ? Colors.white : warnaTeks,
               fontWeight: FontWeight.w600,
               fontSize: 12,
             ),
@@ -330,9 +342,9 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
             const SizedBox(width: 6),
             Text(
               status,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: Colors.black87,
+                color: warnaTeks,
               ),
             ),
           ],
@@ -352,10 +364,10 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
         vertical: 16,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: warnaCard,
         borderRadius: BorderRadius.circular(17),
         border: Border.all(
-          color: const Color(0xFFEAF0FA),
+          color: warnaBorder,
         ),
         boxShadow: [
           BoxShadow(
@@ -370,10 +382,10 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
         children: [
           Text(
             student['nama_lengkap']?.toString() ?? '-',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF17243A),
+              color: warnaTeks,
             ),
           ),
           const SizedBox(height: 15),
@@ -464,7 +476,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
     final daftarSiswa = filteredStudents;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FC),
+      backgroundColor: warnaLatar,
       body: isLoading
           ? const Center(
               child: CircularProgressIndicator(),
@@ -512,10 +524,10 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                             Container(
                               height: 54,
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: warnaCard,
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
-                                  color: const Color(0xFFE2EAF6),
+                                  color: warnaBorder,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
@@ -545,16 +557,17 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                                     child: Text(
                                       tanggalTampilan,
                                       textAlign: TextAlign.center,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
+                                        color: warnaTeks,
                                       ),
                                     ),
                                   ),
                                   Container(
                                     width: 1,
                                     height: 30,
-                                    color: const Color(0xFFE8EDF5),
+                                    color: warnaBorder,
                                   ),
                                   IconButton(
                                     onPressed: pilihTanggal,
@@ -570,12 +583,12 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                             const SizedBox(height: 22),
 
                             // RINGKASAN KEHADIRAN
-                            const Text(
+                            Text(
                               'Ringkasan Kehadiran',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF17243A),
+                                color: warnaTeks,
                               ),
                             ),
 
@@ -620,12 +633,12 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                             const SizedBox(height: 22),
 
                             // FILTER KELOMPOK
-                            const Text(
+                            Text(
                               'Pilih Kelompok',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF17243A),
+                                color: warnaTeks,
                               ),
                             ),
 
@@ -646,19 +659,19 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                               mainAxisAlignment:
                                   MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
+                                Text(
                                   'Daftar Siswa',
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF17243A),
+                                    color: warnaTeks,
                                   ),
                                 ),
                                 Text(
                                   '${daftarSiswa.length} Siswa',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.grey,
+                                    color: warnaTeksSekunder,
                                   ),
                                 ),
                               ],
@@ -671,14 +684,14 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(25),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: warnaCard,
                                   borderRadius: BorderRadius.circular(16),
                                 ),
-                                child: const Text(
+                                child: Text(
                                   'Belum ada siswa di kelompok ini.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    color: Colors.grey,
+                                    color: warnaTeksSekunder,
                                   ),
                                 ),
                               )
@@ -697,7 +710,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                         16,
                         16,
                       ),
-                      color: const Color(0xFFF4F7FC),
+                      color: warnaLatar,
                       child: SizedBox(
                         width: double.infinity,
                         height: 50,
@@ -753,6 +766,13 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
               context,
               MaterialPageRoute(
                 builder: (context) => const DataSiswaScreen(),
+              ),
+            );
+          } else if (index == 4) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const PengaturanPage(),
               ),
             );
           }

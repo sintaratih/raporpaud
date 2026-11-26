@@ -1,10 +1,10 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../widgets/bottom_navbar.dart';
 import 'data_siswa_screen.dart';
 import 'absensi/absensi_screen.dart';
+import 'pengaturan_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -68,6 +68,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context,
       MaterialPageRoute(
         builder: (context) => const AbsensiScreen(),
+      ),
+    );
+  }
+  void bukaPengaturan() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const PengaturanPage(),
       ),
     );
   }
@@ -262,6 +270,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             bukaDataSiswa();
           } else if (index == 2) {
             bukaAbsensi();
+          } else if (index == 4) {
+            bukaPengaturan();
           }
         },
       ),
@@ -288,7 +298,7 @@ class StatCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(13),
       ),
       child: Row(
@@ -341,7 +351,7 @@ class MenuCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
