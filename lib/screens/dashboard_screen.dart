@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../widgets/bottom_navbar.dart';
 import 'data_siswa_screen.dart';
 import 'absensi/absensi_screen.dart';
+import 'rapor_screen.dart';
 import 'pengaturan_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -71,6 +72,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
+  void bukaRapor() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const RaporScreen(),
+    ),
+  );
+}
   void bukaPengaturan() {
     Navigator.push(
       context,
@@ -270,7 +279,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             bukaDataSiswa();
           } else if (index == 2) {
             bukaAbsensi();
-          } else if (index == 4) {
+          } else if (index == 3) {
+            bukaRapor();
+          }else if (index == 4) {
             bukaPengaturan();
           }
         },

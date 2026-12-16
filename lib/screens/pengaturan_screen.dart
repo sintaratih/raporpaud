@@ -1,10 +1,13 @@
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../theme_controller.dart';
 import '../widgets/bottom_navbar.dart';
 import 'dashboard_screen.dart';
 import 'data_siswa_screen.dart';
 import 'absensi/absensi_screen.dart';
+import 'login_screen.dart';
 
 class PengaturanPage extends StatefulWidget {
   const PengaturanPage({super.key});
@@ -24,10 +27,10 @@ class _PengaturanPageState extends State<PengaturanPage> {
   Color get warnaLatar =>
       Theme.of(context).scaffoldBackgroundColor;
 
-  Color get warnaCard => 
+  Color get warnaCard =>
       Theme.of(context).colorScheme.surface;
 
-  Color get warnaTeks => 
+  Color get warnaTeks =>
       Theme.of(context).colorScheme.onSurface;
 
   // DATA PROFIL
@@ -47,14 +50,11 @@ class _PengaturanPageState extends State<PengaturanPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: warnaLatar,
-
-      // BODY
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             // PROFIL OPERATOR
             Container(
               padding: const EdgeInsets.all(16),
@@ -80,14 +80,13 @@ class _PengaturanPageState extends State<PengaturanPage> {
                       color: Color(0xFF3989F5),
                     ),
                   ),
-
                   const SizedBox(width: 12),
-
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(namaPengguna,
+                        Text(
+                          namaPengguna,
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -95,14 +94,16 @@ class _PengaturanPageState extends State<PengaturanPage> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text('Operator PAUD',
+                        Text(
+                          'Operator PAUD',
                           style: TextStyle(
                             color: warnaTeks.withOpacity(0.75),
                             fontSize: 13,
                           ),
                         ),
                         const SizedBox(height: 5),
-                        Text(emailPengguna,
+                        Text(
+                          emailPengguna,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: warnaTeks.withOpacity(0.65),
@@ -112,13 +113,12 @@ class _PengaturanPageState extends State<PengaturanPage> {
                       ],
                     ),
                   ),
-
                   const SizedBox(width: 5),
-
                   OutlinedButton.icon(
                     onPressed: ubahProfil,
                     icon: const Icon(Icons.edit, size: 15),
-                    label: const Text('Ubah Profil',
+                    label: const Text(
+                      'Ubah Profil',
                       style: TextStyle(fontSize: 11),
                     ),
                     style: OutlinedButton.styleFrom(
@@ -150,7 +150,6 @@ class _PengaturanPageState extends State<PengaturanPage> {
               ),
               child: Column(
                 children: [
-
                   // NOTIFIKASI
                   SwitchListTile(
                     secondary: const CircleAvatar(
@@ -167,7 +166,8 @@ class _PengaturanPageState extends State<PengaturanPage> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    subtitle: Text('Atur notifikasi aplikasi',
+                    subtitle: Text(
+                      'Atur notifikasi aplikasi',
                       style: TextStyle(
                         color: warnaTeks.withOpacity(0.65),
                         fontSize: 12,
@@ -197,13 +197,15 @@ class _PengaturanPageState extends State<PengaturanPage> {
                         color: Colors.deepPurple,
                       ),
                     ),
-                    title: Text('Mode Tampilan',
+                    title: Text(
+                      'Mode Tampilan',
                       style: TextStyle(
                         color: warnaTeks,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    subtitle: Text('Pilih tema aplikasi',
+                    subtitle: Text(
+                      'Pilih tema aplikasi',
                       style: TextStyle(
                         color: warnaTeks.withOpacity(0.65),
                         fontSize: 12,
@@ -233,13 +235,15 @@ class _PengaturanPageState extends State<PengaturanPage> {
                         color: Colors.green,
                       ),
                     ),
-                    title: Text('Bahasa',
+                    title: Text(
+                      'Bahasa',
                       style: TextStyle(
                         color: warnaTeks,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    subtitle: Text('Pilih bahasa aplikasi',
+                    subtitle: Text(
+                      'Pilih bahasa aplikasi',
                       style: TextStyle(
                         color: warnaTeks.withOpacity(0.65),
                         fontSize: 12,
@@ -292,7 +296,6 @@ class _PengaturanPageState extends State<PengaturanPage> {
               ),
               child: Column(
                 children: [
-                  //TENTANG APLIKASI
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(
@@ -309,13 +312,13 @@ class _PengaturanPageState extends State<PengaturanPage> {
                     ),
                     onTap: () {
                       tampilkanInfo(
-                        'Tentang PAUD Smart Report ',
+                        'Tentang PAUD Smart Report',
                         'PAUD Smart Report adalah aplikasi rapor dan absensi PAUD '
                         'untuk memudahkan pengelolaan sekolah.',
                       );
                     },
                   ),
-                  // KEBIJAKAN PRIVASI
+
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(
@@ -339,7 +342,6 @@ class _PengaturanPageState extends State<PengaturanPage> {
                     },
                   ),
 
-                  // PUSAT BANTUAN
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(
@@ -398,6 +400,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
         ),
       ),
 
+      // BOTTOM NAVIGATION
       bottomNavigationBar: BottomNavBar(
         currentIndex: 4,
         onTap: (index) {
@@ -555,7 +558,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
   void konfirmasiKeluar() {
     showDialog(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Keluar Aplikasi?'),
           content: const Text(
@@ -564,7 +567,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.pop(context);
+                Navigator.pop(dialogContext);
               },
               child: const Text('Batal'),
             ),
@@ -574,15 +577,17 @@ class _PengaturanPageState extends State<PengaturanPage> {
                 foregroundColor: Colors.white,
               ),
               onPressed: () async {
-                Navigator.pop(context);
+                Navigator.pop(dialogContext);
 
                 try {
                   await supabase.auth.signOut();
 
                   if (!mounted) return;
 
-                  Navigator.of(context).pushNamedAndRemoveUntil(
-                    '/login',
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(
+                      builder: (context) => const LoginScreen(),
+                    ),
                     (route) => false,
                   );
                 } catch (e) {
