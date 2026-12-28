@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../widgets/bottom_navbar.dart';
 import '../dashboard_screen.dart';
+import '../rapor_screen.dart';
 import '../pengaturan_screen.dart';
 
 class AbsensiScreen extends StatefulWidget {
@@ -18,12 +19,10 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
 
   final Color primaryBlue = const Color(0xFF1765D9);
 
-  // WARNA YANG MENGIKUTI TEMA APLIKASI
   Color get warnaLatar => Theme.of(context).scaffoldBackgroundColor;
   Color get warnaCard => Theme.of(context).cardColor;
   Color get warnaTeks => Theme.of(context).colorScheme.onSurface;
-  Color get warnaTeksSekunder =>
-      Theme.of(context).colorScheme.onSurfaceVariant;
+  Color get warnaTeksSekunder => Theme.of(context).colorScheme.onSurfaceVariant;
   Color get warnaBorder => Theme.of(context).dividerColor;
 
   DateTime selectedDate = DateTime.now();
@@ -67,14 +66,12 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
     ambilDataSiswa();
   }
 
-  // FORMAT TANGGAL UNTUK DATABASE
   String get tanggalDatabase {
     return '${selectedDate.year}-'
         '${selectedDate.month.toString().padLeft(2, '0')}-'
         '${selectedDate.day.toString().padLeft(2, '0')}';
   }
 
-  // FORMAT TANGGAL UNTUK TAMPILAN
   String get tanggalTampilan {
     final hari = days[selectedDate.weekday - 1];
     final bulan = months[selectedDate.month - 1];
@@ -84,17 +81,38 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
 
   // AMBIL DATA SISWA DARI SUPABASE
   Future<void> ambilDataSiswa() async {
-    setState(() {
-      isLoading = true;
-      errorMessage = null;
-    });
+    if (mounted) {
+      setState(() {
+        isLoading = true;
+        errorMessage = null;
+      });
+    }
 
     try {
+      final user = supabase.auth.currentUser;
+
+      if (user == null) {
+        throw Exception('Pengguna belum login.');
+      }
+
+      final operatorData = await supabase
+          .from('operator_sekolah')
+          .select('sekolah_id')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+      if (operatorData == null || operatorData['sekolah_id'] == null) {
+        throw Exception('Data sekolah operator tidak ditemukan.');
+      }
+
+      final sekolahId = operatorData['sekolah_id'];
+
       final data = await supabase
           .from('siswa')
           .select(
             'id, nama_lengkap, nis, kelompok(nama_kelompok)',
           )
+          .eq('sekolah_id', sekolahId)
           .order('nama_lengkap');
 
       students = List<Map<String, dynamic>>.from(data);
@@ -121,7 +139,8 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
     attendance = {};
 
     for (final item in data) {
-      attendance[item['siswa_id'].toString()] = item['status'].toString();
+      attendance[item['siswa_id'].toString()] =
+          item['status'].toString();
     }
   }
 
@@ -203,21 +222,55 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
     }
   }
 
-  // KARTU RINGKASAN
-  Widget kartuRingkasan(
+  // ITEM RINGKASAN DALAM SATU KARTU
+  Widget _itemRingkasan(
     String judul,
     int jumlah,
     Color warna,
     IconData ikon,
   ) {
+    return Expanded(
+      child: Column(
+        children: [
+          Icon(
+            ikon,
+            color: warna,
+            size: 22,
+          ),
+          const SizedBox(height: 7),
+          Text(
+            '$jumlah',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: warna,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            judul,
+            style: TextStyle(
+              fontSize: 10,
+              color: warnaTeksSekunder,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // KARTU RINGKASAN KEHADIRAN
+  Widget kartuRingkasan() {
     return Container(
-      padding: const EdgeInsets.all(12),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: 8,
+        vertical: 18,
+      ),
       decoration: BoxDecoration(
         color: warnaCard,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: warnaBorder,
-        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: warnaBorder),
         boxShadow: [
           BoxShadow(
             color: Colors.blue.withValues(alpha: 0.04),
@@ -228,42 +281,29 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: warna.withValues(alpha:0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              ikon,
-              color: warna,
-              size: 21,
-            ),
+          _itemRingkasan(
+            'Hadir',
+            hitungStatus('Hadir'),
+            const Color(0xFF16A879),
+            Icons.check_circle_outline,
           ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  judul,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: warnaTeksSekunder,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '$jumlah',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                    color: warna,
-                  ),
-                ),
-              ],
-            ),
+          _itemRingkasan(
+            'Izin',
+            hitungStatus('Izin'),
+            const Color(0xFFFFA000),
+            Icons.info_outline,
+          ),
+          _itemRingkasan(
+            'Sakit',
+            hitungStatus('Sakit'),
+            const Color(0xFFE53935),
+            Icons.medical_services_outlined,
+          ),
+          _itemRingkasan(
+            'Alpa',
+            hitungStatus('Alpa'),
+            const Color(0xFF8E44AD),
+            Icons.cancel_outlined,
           ),
         ],
       ),
@@ -366,12 +406,10 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
       decoration: BoxDecoration(
         color: warnaCard,
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(
-          color: warnaBorder,
-        ),
+        border: Border.all(color: warnaBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.blue.withValues(alpha:0.05),
+            color: Colors.blue.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -421,8 +459,6 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
     try {
       final dataAbsensi = daftarSiswa.map((student) {
         final id = student['id'].toString();
-
-        // Status yang belum dipilih otomatis menjadi Alpa.
         final status = attendance[id] ?? 'Alpa';
 
         return {
@@ -437,7 +473,6 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
         onConflict: 'siswa_id,tanggal',
       );
 
-      // Perbarui ringkasan setelah berhasil disimpan.
       for (final student in daftarSiswa) {
         final id = student['id'].toString();
         attendance[id] ??= 'Alpa';
@@ -531,7 +566,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.blue.withValues(alpha:0.05),
+                                    color: Colors.blue.withValues(alpha: 0.05),
                                     blurRadius: 8,
                                   ),
                                 ],
@@ -594,41 +629,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
 
                             const SizedBox(height: 12),
 
-                            GridView.count(
-                              crossAxisCount: 2,
-                              shrinkWrap: true,
-                              physics:
-                                  const NeverScrollableScrollPhysics(),
-                              crossAxisSpacing: 10,
-                              mainAxisSpacing: 10,
-                              childAspectRatio: 2.1,
-                              children: [
-                                kartuRingkasan(
-                                  'Hadir',
-                                  hitungStatus('Hadir'),
-                                  const Color(0xFF16A879),
-                                  Icons.check_circle_outline,
-                                ),
-                                kartuRingkasan(
-                                  'Izin',
-                                  hitungStatus('Izin'),
-                                  const Color(0xFFFFA000),
-                                  Icons.info_outline,
-                                ),
-                                kartuRingkasan(
-                                  'Sakit',
-                                  hitungStatus('Sakit'),
-                                  const Color(0xFFE53935),
-                                  Icons.medical_services_outlined,
-                                ),
-                                kartuRingkasan(
-                                  'Alpa',
-                                  hitungStatus('Alpa'),
-                                  const Color(0xFF8E44AD),
-                                  Icons.cancel_outlined,
-                                ),
-                              ],
-                            ),
+                            kartuRingkasan(),
 
                             const SizedBox(height: 22),
 
@@ -715,10 +716,9 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                         width: double.infinity,
                         height: 50,
                         child: ElevatedButton(
-                          onPressed:
-                              isSaving || daftarSiswa.isEmpty
-                                  ? null
-                                  : simpanAbsensi,
+                          onPressed: isSaving || daftarSiswa.isEmpty
+                              ? null
+                              : simpanAbsensi,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: primaryBlue,
                             foregroundColor: Colors.white,
@@ -750,7 +750,6 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                   ],
                 ),
 
-      // BOTTOM NAVIGATION
       bottomNavigationBar: BottomNavBar(
         currentIndex: 2,
         onTap: (index) {
@@ -766,6 +765,13 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
               context,
               MaterialPageRoute(
                 builder: (context) => const DataSiswaScreen(),
+              ),
+            );
+          } else if (index == 3) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const RaporScreen(),
               ),
             );
           } else if (index == 4) {

@@ -1,8 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../rapor_screen.dart';
+
+const Color primaryBlue = Color(0xFF1765D9);
 
 class PenilaianRaporScreen extends StatefulWidget {
   final Student student;
@@ -28,48 +29,23 @@ class _PenilaianRaporScreenState
   final List<String> aspects = [
     'Nilai Agama dan Budi Pekerti',
     'Jati Diri',
-    'Literasi',
     'Sains, Teknologi, Rekayasa dan Seni',
   ];
 
-  final List<List<String>> indicators = [
-    [
-      'Mengenal dan melakukan ibadah sesuai agama',
-      'Menunjukkan perilaku sopan kepada guru dan teman',
-      'Mengenal perilaku baik dan buruk',
-    ],
-    [
-      'Mengenal identitas diri',
-      'Menunjukkan kemandirian',
-      'Menjaga kebersihan dan kesehatan diri',
-    ],
-    [
-      'Mengenal huruf dan bunyi',
-      'Menyimak cerita sederhana',
-      'Menyampaikan pendapat secara sederhana',
-    ],
-    [
-      'Mengamati lingkungan sekitar',
-      'Mengenal konsep angka dan bentuk',
-      'Mengekspresikan diri melalui karya seni',
-    ],
-  ];
+  final Map<String, String> categories = {
+    'MB': 'Mulai Berkembang',
+    'BSH': 'Berkembang Sesuai Harapan',
+    'BSB': 'Berkembang Sangat Baik',
+  };
 
-  final List<List<String>> values = List.generate(
-    4,
-    (_) => List.filled(3, 'Belum Diisi'),
-  );
-
-  final List<TextEditingController> descriptions =
-      List.generate(4, (_) => TextEditingController());
-
-  final List<String> choices = [
-    'Belum Diisi',
-    'BB',
-    'MB',
-    'BSH',
-    'BSB',
-  ];
+  late final Map<String, Map<String, TextEditingController>>
+      descriptions = {
+    for (final aspect in aspects)
+      aspect: {
+        for (final category in categories.keys)
+          category: TextEditingController(),
+      },
+  };
 
   bool isLoading = true;
   bool isSaving = false;
@@ -95,37 +71,32 @@ class _PenilaianRaporScreenState
     loadExistingReport();
   }
 
-  // Memuat penilaian yang sudah tersimpan.
+  // MEMUAT PENILAIAN YANG SUDAH TERSIMPAN
   Future<void> loadExistingReport() async {
     try {
       final response = await supabase
           .from('penilaian_rapor')
-          .select('penilaian, deskripsi')
+          .select('deskripsi')
           .eq('siswa_id', widget.student.id)
           .eq('tahun_ajaran', widget.year)
           .eq('semester', widget.semester)
           .maybeSingle();
 
       if (response != null) {
-        final penilaian =
-            Map<String, dynamic>.from(response['penilaian'] ?? {});
+        final savedDescriptions =
+            response['deskripsi'];
 
-        final deskripsi =
-            Map<String, dynamic>.from(response['deskripsi'] ?? {});
+        if (savedDescriptions is Map) {
+          for (final aspect in aspects) {
+            final aspectData = savedDescriptions[aspect];
 
-        for (int i = 0; i < aspects.length; i++) {
-          final savedValues = penilaian[aspects[i]];
-
-          if (savedValues is List) {
-            for (int j = 0; j < 3 && j < savedValues.length; j++) {
-              if (choices.contains(savedValues[j])) {
-                values[i][j] = savedValues[j].toString();
+            if (aspectData is Map) {
+              for (final category in categories.keys) {
+                descriptions[aspect]![category]!.text =
+                    aspectData[category]?.toString() ?? '';
               }
             }
           }
-
-          descriptions[i].text =
-              deskripsi[aspects[i]]?.toString() ?? '';
         }
       }
     } catch (e) {
@@ -145,19 +116,21 @@ class _PenilaianRaporScreenState
     });
   }
 
-  // Menyimpan penilaian ke Supabase.
+  // MENYIMPAN PENILAIAN KE SUPABASE
   Future<void> saveReport() async {
-    final complete = values.every(
-      (aspect) => aspect.every(
-        (value) => value != 'Belum Diisi',
-      ),
-    );
+    if (isSaving) return;
+
+    // Memastikan semua deskripsi sudah diisi
+    final complete = aspects.every((aspect) =>
+        categories.keys.every((category) =>
+            descriptions[aspect]![category]!
+                .text.trim().isNotEmpty));
 
     if (!complete) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Silakan lengkapi semua penilaian terlebih dahulu.',
+            'Silakan lengkapi semua deskripsi penilaian.',
           ),
         ),
       );
@@ -169,12 +142,14 @@ class _PenilaianRaporScreenState
     });
 
     try {
-      final Map<String, dynamic> penilaianData = {};
       final Map<String, dynamic> deskripsiData = {};
 
-      for (int i = 0; i < aspects.length; i++) {
-        penilaianData[aspects[i]] = values[i];
-        deskripsiData[aspects[i]] = descriptions[i].text.trim();
+      for (final aspect in aspects) {
+        deskripsiData[aspect] = {
+          for (final category in categories.keys)
+            category:
+                descriptions[aspect]![category]!.text.trim(),
+        };
       }
 
       await supabase.from('penilaian_rapor').upsert(
@@ -182,7 +157,7 @@ class _PenilaianRaporScreenState
           'siswa_id': widget.student.id,
           'tahun_ajaran': widget.year,
           'semester': widget.semester,
-          'penilaian': penilaianData,
+          'penilaian': {},
           'deskripsi': deskripsiData,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         },
@@ -219,9 +194,12 @@ class _PenilaianRaporScreenState
 
   @override
   void dispose() {
-    for (final controller in descriptions) {
-      controller.dispose();
+    for (final aspect in descriptions.values) {
+      for (final controller in aspect.values) {
+        controller.dispose();
+      }
     }
+
     super.dispose();
   }
 
@@ -243,233 +221,216 @@ class _PenilaianRaporScreenState
         ),
       ),
       body: isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                // IDENTITAS SISWA
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: primaryBlue.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.student.name,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: primaryBlue,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'NIS: ${widget.student.nis}',
-                        style: TextStyle(color: warnaTeks),
-                      ),
-                      Text(
-                        'Kelompok: ${widget.student.group}',
-                        style: TextStyle(color: warnaTeks),
-                      ),
-                      Text(
-                        'Tahun Ajaran: ${widget.year}',
-                        style: TextStyle(color: warnaTeks),
-                      ),
-                      Text(
-                        widget.semester,
-                        style: TextStyle(color: warnaTeks),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-
-                Text(
-                  'Isi Penilaian Perkembangan',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: warnaTeks,
-                  ),
-                ),
-
-                const SizedBox(height: 5),
-
-                Text(
-                  'Pilih capaian perkembangan sesuai hasil pengamatan anak.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: warnaSekunder,
-                  ),
-                ),
-
-                const SizedBox(height: 15),
-
-                // FORM SETIAP ASPEK
-                ...List.generate(aspects.length, (index) {
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    padding: const EdgeInsets.all(15),
+          ? const Center(
+              child: CircularProgressIndicator(),
+            )
+          : SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  // IDENTITAS SISWA
+                  Container(
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: warnaCard,
+                      color: primaryBlue.withOpacity(0.12),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: warnaBorder),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${index + 1}. ${aspects[index]}',
+                          widget.student.name,
                           style: const TextStyle(
-                            fontSize: 15,
+                            fontSize: 18,
                             fontWeight: FontWeight.bold,
                             color: primaryBlue,
                           ),
                         ),
-
-                        const SizedBox(height: 14),
-
-                        ...List.generate(
-                          indicators[index].length,
-                          (i) {
-                            return Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: 13,
-                              ),
-                              child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    indicators[index][i],
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: warnaTeks,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 7),
-                                  DropdownButtonFormField<String>(
-                                    value: values[index][i],
-                                    isExpanded: true,
-                                    dropdownColor: warnaCard,
-                                    decoration: InputDecoration(
-                                      filled: true,
-                                      fillColor: warnaLatar,
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 10,
-                                      ),
-                                      border: OutlineInputBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(10),
-                                        borderSide: BorderSide.none,
-                                      ),
-                                    ),
-                                    items: choices.map((choice) {
-                                      return DropdownMenuItem(
-                                        value: choice,
-                                        child: Text(
-                                          choice,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: warnaTeks,
-                                          ),
-                                        ),
-                                      );
-                                    }).toList(),
-                                    onChanged: (value) {
-                                      if (value == null) return;
-
-                                      setState(() {
-                                        values[index][i] = value;
-                                      });
-                                    },
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-
-                        Divider(color: warnaBorder),
-
+                        const SizedBox(height: 6),
                         Text(
-                          'Deskripsi Perkembangan',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: warnaTeks,
-                            fontSize: 13,
-                          ),
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        TextField(
-                          controller: descriptions[index],
-                          maxLines: 3,
+                          'NIS: ${widget.student.nis}',
                           style: TextStyle(color: warnaTeks),
-                          decoration: InputDecoration(
-                            hintText: 'Tuliskan perkembangan anak...',
-                            hintStyle: TextStyle(
-                              fontSize: 12,
-                              color: warnaSekunder,
-                            ),
-                            filled: true,
-                            fillColor: warnaLatar,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: BorderSide.none,
-                            ),
-                          ),
+                        ),
+                        Text(
+                          'Kelompok: ${widget.student.group}',
+                          style: TextStyle(color: warnaTeks),
+                        ),
+                        Text(
+                          'Tahun Ajaran: ${widget.year}',
+                          style: TextStyle(color: warnaTeks),
+                        ),
+                        Text(
+                          widget.semester,
+                          style: TextStyle(color: warnaTeks),
                         ),
                       ],
                     ),
-                  );
-                }),
+                  ),
 
-                const SizedBox(height: 5),
+                  const SizedBox(height: 20),
 
-                SizedBox(
-                  height: 50,
-                  child: ElevatedButton.icon(
-                    onPressed: isSaving ? null : saveReport,
-                    icon: isSaving
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.save_outlined),
-                    label: Text(
-                      isSaving
-                          ? 'Menyimpan...'
-                          : 'Simpan Penilaian',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
+                  Text(
+                    'Isi Penilaian Perkembangan',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: warnaTeks,
                     ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryBlue,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
+                  ),
+
+                  const SizedBox(height: 5),
+
+                  Text(
+                    'Tuliskan deskripsi perkembangan anak pada setiap kategori.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: warnaSekunder,
+                    ),
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  // FORM SETIAP ASPEK
+                  ...List.generate(aspects.length, (index) {
+                    final aspect = aspects[index];
+
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 16),
+                      padding: const EdgeInsets.all(15),
+                      decoration: BoxDecoration(
+                        color: warnaCard,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: warnaBorder),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${index + 1}. $aspect',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: primaryBlue,
+                            ),
+                          ),
+
+                          const SizedBox(height: 18),
+
+                          ...categories.entries.map((entry) {
+                            return buildCategoryField(
+                              title: entry.value,
+                              code: entry.key,
+                              controller:
+                                  descriptions[aspect]![entry.key]!,
+                            );
+                          }),
+                        ],
+                      ),
+                    );
+                  }),
+
+                  const SizedBox(height: 5),
+
+                  // TOMBOL SIMPAN
+                  SizedBox(
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: isSaving ? null : saveReport,
+                      icon: isSaving
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.save_outlined),
+                      label: Text(
+                        isSaving
+                            ? 'Menyimpan...'
+                            : 'Simpan Penilaian',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: primaryBlue,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
                       ),
                     ),
                   ),
-                ),
 
-                const SizedBox(height: 25),
-              ],
+                  const SizedBox(height: 25),
+                ],
+              ),
             ),
+    );
+  }
+
+  // KATEGORI DAN KOLOM DESKRIPSI
+  Widget buildCategoryField({
+    required String title,
+    required String code,
+    required TextEditingController controller,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$title ($code)',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: warnaTeks,
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          TextField(
+            controller: controller,
+            maxLines: 3,
+            minLines: 3,
+            textCapitalization: TextCapitalization.sentences,
+            style: TextStyle(
+              fontSize: 13,
+              color: warnaTeks,
+            ),
+            decoration: InputDecoration(
+              hintText: 'Tuliskan perkembangan anak...',
+              hintStyle: TextStyle(
+                fontSize: 12,
+                color: warnaSekunder,
+              ),
+              filled: true,
+              fillColor: warnaLatar,
+              contentPadding: const EdgeInsets.all(13),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: warnaBorder),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(
+                  color: primaryBlue,
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

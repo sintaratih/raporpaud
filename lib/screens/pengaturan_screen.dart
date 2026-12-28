@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -7,6 +6,7 @@ import '../widgets/bottom_navbar.dart';
 import 'dashboard_screen.dart';
 import 'data_siswa_screen.dart';
 import 'absensi/absensi_screen.dart';
+import 'rapor_screen.dart';
 import 'login_screen.dart';
 
 class PengaturanPage extends StatefulWidget {
@@ -24,14 +24,9 @@ class _PengaturanPageState extends State<PengaturanPage> {
   String bahasa = 'Indonesia';
 
   // WARNA
-  Color get warnaLatar =>
-      Theme.of(context).scaffoldBackgroundColor;
-
-  Color get warnaCard =>
-      Theme.of(context).colorScheme.surface;
-
-  Color get warnaTeks =>
-      Theme.of(context).colorScheme.onSurface;
+  Color get warnaLatar => Theme.of(context).scaffoldBackgroundColor;
+  Color get warnaCard => Theme.of(context).colorScheme.surface;
+  Color get warnaTeks => Theme.of(context).colorScheme.onSurface;
 
   // DATA PROFIL
   String get namaPengguna {
@@ -425,6 +420,15 @@ class _PengaturanPageState extends State<PengaturanPage> {
                 builder: (context) => const AbsensiScreen(),
               ),
             );
+          } else if (index == 3) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const RaporScreen(),
+              ),
+            );
+          } else if (index == 4) {
+            // Tetap di halaman pengaturan
           }
         },
       ),
@@ -461,8 +465,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
 
   // UBAH PROFIL
   Future<void> ubahProfil() async {
-    final controller =
-        TextEditingController(text: namaPengguna);
+    final controller = TextEditingController(text: namaPengguna);
 
     final namaBaru = await showDialog<String>(
       context: context,

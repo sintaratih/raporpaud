@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'form_siswa_screen.dart';
 
 class DetailSiswaScreen extends StatelessWidget {
@@ -10,6 +12,85 @@ class DetailSiswaScreen extends StatelessWidget {
   });
 
   static const Color primaryBlue = Color(0xFF1765D9);
+
+  Future<void> _hapusSiswa(BuildContext context) async {
+    final konfirmasi = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus Data Siswa?'),
+        content: Text(
+          'Apakah kamu yakin ingin menghapus data ${siswa['nama']}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (konfirmasi != true || !context.mounted) return;
+
+    try {
+      final supabase = Supabase.instance.client;
+      final user = supabase.auth.currentUser;
+
+      if (user == null) {
+        throw Exception('Pengguna belum login.');
+      }
+
+      final operatorData = await supabase
+          .from('operator_sekolah')
+          .select('sekolah_id')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+      if (operatorData == null || operatorData['sekolah_id'] == null) {
+        throw Exception('Data sekolah operator tidak ditemukan.');
+      }
+
+      final siswaId = siswa['id'];
+
+      if (siswaId == null || siswaId.isEmpty) {
+        throw Exception('ID siswa tidak ditemukan.');
+      }
+
+      await supabase
+          .from('siswa')
+          .delete()
+          .eq('id', siswaId)
+          .eq('sekolah_id', operatorData['sekolah_id']);
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Data siswa berhasil dihapus.'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      Navigator.pop(context, {'_aksi': 'hapus'});
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menghapus data siswa: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +174,6 @@ class DetailSiswaScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 18),
-
                   _detailItem('Nama Lengkap', siswa['nama']),
                   _detailItem('NIK', siswa['nik']),
                   _detailItem('NIS', siswa['nis']),
@@ -120,6 +200,7 @@ class DetailSiswaScreen extends StatelessWidget {
                       ),
                     ),
                   );
+
                   if (hasil != null && context.mounted) {
                     Navigator.pop(context, hasil);
                   }
@@ -142,35 +223,7 @@ class DetailSiswaScreen extends StatelessWidget {
               width: double.infinity,
               height: 50,
               child: OutlinedButton.icon(
-                onPressed: () async {
-                  final konfirmasi = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('Hapus Data Siswa?'),
-                      content: Text(
-                        'Apakah kamu yakin ingin menghapus data ${siswa['nama']}?',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: const Text('Batal'),
-                        ),
-                        ElevatedButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.red,
-                            foregroundColor: Colors.white,
-                          ),
-                          child: const Text('Hapus'),
-                        ),
-                      ],
-                    ),
-                  );
-
-                  if (konfirmasi == true && context.mounted) {
-                    Navigator.pop(context, {'_aksi': 'hapus'});
-                  }
-                },
+                onPressed: () => _hapusSiswa(context),
                 icon: const Icon(Icons.delete_outline),
                 label: const Text('Hapus Data Siswa'),
                 style: OutlinedButton.styleFrom(
@@ -227,7 +280,6 @@ class DetailSiswaScreen extends StatelessWidget {
       return bagianNama.first[0].toUpperCase();
     }
 
-    return '${bagianNama[0][0]}${bagianNama[1][0]}'
-        .toUpperCase();
+    return '${bagianNama[0][0]}${bagianNama[1][0]}'.toUpperCase();
   }
 }

@@ -1,7 +1,11 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../widgets/bottom_navbar.dart';
+import 'dashboard_screen.dart';
+import 'data_siswa_screen.dart';
+import 'absensi/absensi_screen.dart';
+import 'pengaturan_screen.dart';
 import 'rapor/penilaian_rapor_screen.dart';
 
 const Color primaryBlue = Color(0xFF1765D9);
@@ -42,20 +46,11 @@ class _RaporScreenState extends State<RaporScreen> {
   bool isLoading = true;
   String? errorMessage;
 
-  Color get warnaLatar =>
-      Theme.of(context).scaffoldBackgroundColor;
-
-  Color get warnaCard =>
-      Theme.of(context).colorScheme.surface;
-
-  Color get warnaTeks =>
-      Theme.of(context).colorScheme.onSurface;
-
-  Color get warnaSekunder =>
-      Theme.of(context).colorScheme.onSurfaceVariant;
-
-  Color get warnaBorder =>
-      Theme.of(context).colorScheme.outlineVariant;
+  Color get warnaLatar => Theme.of(context).scaffoldBackgroundColor;
+  Color get warnaCard => Theme.of(context).colorScheme.surface;
+  Color get warnaTeks => Theme.of(context).colorScheme.onSurface;
+  Color get warnaSekunder => Theme.of(context).colorScheme.onSurfaceVariant;
+  Color get warnaBorder => Theme.of(context).colorScheme.outlineVariant;
 
   @override
   void initState() {
@@ -65,10 +60,12 @@ class _RaporScreenState extends State<RaporScreen> {
 
   // MENGAMBIL DATA SEKOLAH DAN SISWA BERDASARKAN AKUN OPERATOR
   Future<void> loadStudents() async {
-    setState(() {
-      isLoading = true;
-      errorMessage = null;
-    });
+    if (mounted) {
+      setState(() {
+        isLoading = true;
+        errorMessage = null;
+      });
+    }
 
     try {
       final user = supabase.auth.currentUser;
@@ -77,7 +74,6 @@ class _RaporScreenState extends State<RaporScreen> {
         throw Exception('Silakan login terlebih dahulu.');
       }
 
-      // MENGAMBIL SEKOLAH MILIK OPERATOR
       final operatorData = await supabase
           .from('operator_sekolah')
           .select('sekolah_id')
@@ -92,7 +88,6 @@ class _RaporScreenState extends State<RaporScreen> {
 
       sekolahId = operatorData['sekolah_id'].toString();
 
-      // MENGAMBIL NAMA SEKOLAH
       final sekolahData = await supabase
           .from('sekolah')
           .select('nama_sekolah')
@@ -108,7 +103,6 @@ class _RaporScreenState extends State<RaporScreen> {
       namaSekolah =
           sekolahData['nama_sekolah']?.toString() ?? 'PAUD';
 
-      // MENGAMBIL SISWA MILIK SEKOLAH YANG LOGIN
       final response = await supabase
           .from('siswa')
           .select('id, nama_lengkap, nis, kelompok(nama_kelompok)')
@@ -182,6 +176,35 @@ class _RaporScreenState extends State<RaporScreen> {
         ),
       );
     }
+  }
+
+  // NAVIGASI BOTTOM NAVBAR
+  void navigateToPage(int index) {
+    Widget? page;
+
+    switch (index) {
+      case 0:
+        page = const DashboardScreen();
+        break;
+      case 1:
+        page = const DataSiswaScreen();
+        break;
+      case 2:
+        page = const AbsensiScreen();
+        break;
+      case 3:
+        return;
+      case 4:
+        page = const PengaturanPage();
+        break;
+    }
+
+    if (page == null) return;
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => page!),
+    );
   }
 
   @override
@@ -387,6 +410,12 @@ class _RaporScreenState extends State<RaporScreen> {
             ],
           ),
         ),
+      ),
+
+      // BOTTOM NAVBAR
+      bottomNavigationBar: BottomNavBar(
+        currentIndex: 3,
+        onTap: navigateToPage,
       ),
     );
   }

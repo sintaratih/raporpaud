@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -97,9 +96,7 @@ class _FormSiswaScreenState extends State<FormSiswaScreen> {
 
     if (selectedDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tanggal lahir harus diisi'),
-        ),
+        const SnackBar(content: Text('Tanggal lahir harus diisi')),
       );
       return;
     }
@@ -114,19 +111,43 @@ class _FormSiswaScreenState extends State<FormSiswaScreen> {
 
     try {
       final supabase = Supabase.instance.client;
+      final user = supabase.auth.currentUser;
 
-      // Mengambil ID kelompok berdasarkan nama kelompok.
+      if (user == null) {
+        throw Exception('Pengguna belum login.');
+      }
+
+      // Ambil sekolah berdasarkan akun operator.
+      final operatorData = await supabase
+          .from('operator_sekolah')
+          .select('sekolah_id')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+      if (operatorData == null || operatorData['sekolah_id'] == null) {
+        throw Exception('Data sekolah operator tidak ditemukan.');
+      }
+
+      final sekolahId = operatorData['sekolah_id'];
+
+      // Ambil kelompok milik sekolah operator.
       final kelompok = await supabase
           .from('kelompok')
           .select('id')
           .eq('nama_kelompok', selectedGroup!)
-          .single();
+          .eq('sekolah_id', sekolahId)
+          .maybeSingle();
+
+      if (kelompok == null) {
+        throw Exception('Kelompok tidak ditemukan di sekolah ini.');
+      }
 
       final dataSiswa = {
         'nama_lengkap': namaController.text.trim(),
         'nik': nikController.text.trim(),
         'nis': nisController.text.trim(),
         'nisn': nisnController.text.trim(),
+        'sekolah_id': sekolahId,
         'kelompok_id': kelompok['id'],
         'tahun_masuk': int.parse(selectedYear!),
         'tanggal_lahir':
@@ -149,6 +170,7 @@ class _FormSiswaScreenState extends State<FormSiswaScreen> {
             .from('siswa')
             .update(dataSiswa)
             .eq('id', id)
+            .eq('sekolah_id', sekolahId)
             .select()
             .single();
       } else {
@@ -162,7 +184,6 @@ class _FormSiswaScreenState extends State<FormSiswaScreen> {
 
       if (!mounted) return;
 
-      // Mengembalikan data agar halaman siswa dapat memuat ulang.
       Navigator.pop(context, {
         'id': hasil['id'].toString(),
         'nama': hasil['nama_lengkap'].toString(),
