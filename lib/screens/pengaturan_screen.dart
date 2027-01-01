@@ -23,7 +23,6 @@ class _PengaturanPageState extends State<PengaturanPage> {
 
   bool notifikasiAktif = true;
   bool get modeGelap => ThemeController.isDark.value;
-  String bahasa = 'Indonesia';
 
   @override
   void initState() {
@@ -279,57 +278,6 @@ class _PengaturanPageState extends State<PengaturanPage> {
                     indent: 18,
                     endIndent: 18,
                     height: 1,
-                  ),
-
-                  // BAHASA
-                  ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0xFFDDF8ED),
-                      child: Icon(
-                        Icons.language,
-                        color: Colors.green,
-                      ),
-                    ),
-                    title: Text(
-                      'Bahasa',
-                      style: TextStyle(
-                        color: warnaTeks,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: Text(
-                      'Pilih bahasa aplikasi',
-                      style: TextStyle(
-                        color: warnaTeks.withOpacity(0.65),
-                        fontSize: 12,
-                      ),
-                    ),
-                    trailing: DropdownButton<String>(
-                      value: bahasa,
-                      underline: const SizedBox(),
-                      dropdownColor: warnaCard,
-                      style: TextStyle(
-                        color: warnaTeks,
-                        fontSize: 13,
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'Indonesia',
-                          child: Text('Indonesia'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'English',
-                          child: Text('English'),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() {
-                            bahasa = value;
-                          });
-                        }
-                      },
-                    ),
                   ),
                 ],
               ),
