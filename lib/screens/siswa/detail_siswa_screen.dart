@@ -94,42 +94,49 @@ class DetailSiswaScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FC),
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Detail Siswa',
           style: TextStyle(
             fontWeight: FontWeight.w600,
-            color: Colors.black87,
+            color: colors.onSurface,
           ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: theme.appBarTheme.backgroundColor ??
+            theme.scaffoldBackgroundColor,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black87),
+        iconTheme: IconThemeData(
+          color: theme.iconTheme.color,
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
+            // KARTU PROFIL SISWA
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: colors.surface,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Column(
                 children: [
                   CircleAvatar(
                     radius: 42,
-                    backgroundColor: const Color(0xFFE4EEFF),
+                    backgroundColor: colors.primaryContainer,
                     child: Text(
                       _inisial(siswa['nama'] ?? ''),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
-                        color: primaryBlue,
+                        color: colors.primary,
                       ),
                     ),
                   ),
@@ -137,16 +144,17 @@ class DetailSiswaScreen extends StatelessWidget {
                   Text(
                     siswa['nama'] ?? '-',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.bold,
+                      color: colors.onSurface,
                     ),
                   ),
                   const SizedBox(height: 5),
                   Text(
                     siswa['kelompok'] ?? '-',
-                    style: const TextStyle(
-                      color: Colors.grey,
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
                       fontSize: 13,
                     ),
                   ),
@@ -156,37 +164,45 @@ class DetailSiswaScreen extends StatelessWidget {
 
             const SizedBox(height: 20),
 
+            // KARTU IDENTITAS SISWA
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: colors.surface,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Identitas Siswa',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
+                      color: colors.onSurface,
                     ),
                   ),
                   const SizedBox(height: 18),
-                  _detailItem('Nama Lengkap', siswa['nama']),
-                  _detailItem('NIK', siswa['nik']),
-                  _detailItem('NIS', siswa['nis']),
-                  _detailItem('NISN', siswa['nisn']),
-                  _detailItem('Kelompok', siswa['kelompok']),
-                  _detailItem('Tahun Masuk', siswa['tahun_masuk']),
-                  _detailItem('Tanggal Lahir', siswa['tanggal_lahir']),
+
+                  _detailItem(context, 'Nama Lengkap', siswa['nama']),
+                  _detailItem(context, 'NIK', siswa['nik']),
+                  _detailItem(context, 'NIS', siswa['nis']),
+                  _detailItem(context, 'NISN', siswa['nisn']),
+                  _detailItem(context, 'Kelompok', siswa['kelompok']),
+                  _detailItem(context, 'Tahun Masuk', siswa['tahun_masuk']),
+                  _detailItem(
+                    context,
+                    'Tanggal Lahir',
+                    siswa['tanggal_lahir'],
+                  ),
                 ],
               ),
             ),
 
             const SizedBox(height: 24),
 
+            // TOMBOL EDIT
             SizedBox(
               width: double.infinity,
               height: 50,
@@ -219,6 +235,7 @@ class DetailSiswaScreen extends StatelessWidget {
 
             const SizedBox(height: 12),
 
+            // TOMBOL HAPUS
             SizedBox(
               width: double.infinity,
               height: 50,
@@ -241,7 +258,14 @@ class DetailSiswaScreen extends StatelessWidget {
     );
   }
 
-  Widget _detailItem(String label, String? value) {
+  // WIDGET DETAIL IDENTITAS
+  Widget _detailItem(
+    BuildContext context,
+    String label,
+    String? value,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -249,26 +273,31 @@ class DetailSiswaScreen extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: Colors.grey,
+              color: colors.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 5),
           Text(
             value?.isNotEmpty == true ? value! : '-',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
+              color: colors.onSurface,
             ),
           ),
           const SizedBox(height: 10),
-          const Divider(height: 1),
+          Divider(
+            height: 1,
+            color: colors.outlineVariant,
+          ),
         ],
       ),
     );
   }
 
+  // MENGAMBIL INISIAL NAMA SISWA
   String _inisial(String nama) {
     final bagianNama = nama.trim().split(' ');
 

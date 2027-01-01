@@ -6,6 +6,7 @@ import 'data_siswa_screen.dart';
 import 'absensi/absensi_screen.dart';
 import 'rapor_screen.dart';
 import 'pengaturan_screen.dart';
+import 'notifikasi_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -256,6 +257,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const NotifikasiScreen(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(
+                        Icons.notifications_none_rounded,
+                        color: Color(0xFF1765D9),
+                        size: 27,
+                      ),
+                      tooltip: 'Notifikasi',
+                    ),
                   ],
                 ),
 
@@ -322,7 +340,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 13),
+                const SizedBox(height: 10),
 
                 GridView.count(
                   crossAxisCount: 2,
@@ -385,56 +403,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                 ],
-
-                const SizedBox(height: 25),
-
-                // MENU UTAMA
-                Text(
-                  'Menu Utama',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                    color: warnaTeks,
-                  ),
-                ),
-
-                const SizedBox(height: 13),
-
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 2.3,
-                  children: [
-                    MenuCard(
-                      title: 'Data Siswa',
-                      icon: Icons.people_outline,
-                      color: const Color(0xFF1765D9),
-                      onTap: bukaDataSiswa,
-                    ),
-                    MenuCard(
-                      title: 'Absensi',
-                      icon: Icons.calendar_month_outlined,
-                      color: const Color(0xFF16A879),
-                      onTap: bukaAbsensi,
-                    ),
-                    MenuCard(
-                      title: 'Rapor',
-                      icon: Icons.menu_book_outlined,
-                      color: const Color(0xFF7650D9),
-                      onTap: bukaRapor,
-                    ),
-                    MenuCard(
-                      title: 'Pengaturan',
-                      icon: Icons.settings_outlined,
-                      color: const Color(0xFFFF9235),
-                      onTap: bukaPengaturan,
-                    ),
-                  ],
-                ),
-
+              
                 const SizedBox(height: 25),
 
                 // PROGRESS RAPOR

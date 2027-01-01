@@ -224,9 +224,9 @@ class _FormSiswaScreenState extends State<FormSiswaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF4F7FC),
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -502,7 +502,7 @@ class _FormSiswaScreenState extends State<FormSiswaScreen> {
       hintText: hint,
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: Theme.of(context).colorScheme.surfaceVariant,
       counterText: '',
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 12,

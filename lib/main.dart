@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'screens/login_screen.dart';
+import 'services/notification_service.dart';
 import 'theme_controller.dart';
 
 Future<void> main() async {
@@ -16,6 +17,8 @@ Future<void> main() async {
   // Memuat tema yang tersimpan
   await ThemeController.loadTheme();
 
+  // Inisialisasi layanan notifikasi
+  await NotificationService.init();
   runApp(const RaporPAUD());
 }
 
@@ -37,8 +40,7 @@ class RaporPAUD extends StatelessWidget {
 
           // TEMA TERANG
           theme: ThemeData(
-            scaffoldBackgroundColor:
-                const Color(0xFFF4F7FC),
+            scaffoldBackgroundColor:const Color(0xFFF4F7FC),
             primaryColor: const Color(0xFF1765D9),
             textTheme: GoogleFonts.poppinsTextTheme(),
             colorScheme: ColorScheme.fromSeed(
@@ -50,8 +52,7 @@ class RaporPAUD extends StatelessWidget {
 
           // TEMA GELAP
           darkTheme: ThemeData(
-            scaffoldBackgroundColor:
-                const Color(0xFF17243B),
+            scaffoldBackgroundColor:const Color(0xFF17243B),
             primaryColor: const Color(0xFF3989F5),
             textTheme: GoogleFonts.poppinsTextTheme(
               ThemeData.dark().textTheme,

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../theme_controller.dart';
 import '../widgets/bottom_navbar.dart';
+import '../services/notification_service.dart';
 import 'dashboard_screen.dart';
 import 'data_siswa_screen.dart';
 import 'absensi/absensi_screen.dart';
@@ -22,6 +24,68 @@ class _PengaturanPageState extends State<PengaturanPage> {
   bool notifikasiAktif = true;
   bool get modeGelap => ThemeController.isDark.value;
   String bahasa = 'Indonesia';
+
+  @override
+  void initState() {
+    super.initState();
+    _muatPengaturanNotifikasi();
+  }
+
+  // MEMUAT STATUS NOTIFIKASI YANG TERSIMPAN
+  Future<void> _muatPengaturanNotifikasi() async {
+    final prefs = await SharedPreferences.getInstance();
+    final aktif = prefs.getBool('notifikasi_aktif') ?? true;
+
+    if (!mounted) return;
+
+    setState(() {
+      notifikasiAktif = aktif;
+    });
+
+    if (aktif) {
+      await NotificationService.jadwalkanPengingatAbsensi();
+    } else {
+      await NotificationService.batalkanSemuaPengingat();
+    }
+  }
+
+  // MENGUBAH STATUS NOTIFIKASI
+  Future<void> _ubahNotifikasi(bool value) async {
+    try {
+      if (value) {
+        await NotificationService.jadwalkanPengingatAbsensi();
+      } else {
+        await NotificationService.batalkanSemuaPengingat();
+      }
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('notifikasi_aktif', value);
+
+      if (!mounted) return;
+
+      setState(() {
+        notifikasiAktif = value;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            value
+                ? 'Pengingat notifikasi diaktifkan'
+                : 'Semua pengingat dinonaktifkan',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal mengatur notifikasi: $e'),
+        ),
+      );
+    }
+  }
 
   // WARNA
   Color get warnaLatar => Theme.of(context).scaffoldBackgroundColor;
@@ -170,11 +234,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
                     ),
                     value: notifikasiAktif,
                     activeThumbColor: Colors.blue,
-                    onChanged: (value) {
-                      setState(() {
-                        notifikasiAktif = value;
-                      });
-                    },
+                    onChanged: _ubahNotifikasi,
                   ),
 
                   const Divider(
