@@ -157,7 +157,6 @@ class _PenilaianRaporScreenState
           'siswa_id': widget.student.id,
           'tahun_ajaran': widget.year,
           'semester': widget.semester,
-          'penilaian': {},
           'deskripsi': deskripsiData,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         },

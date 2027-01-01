@@ -109,11 +109,9 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
 
       final data = await supabase
           .from('siswa')
-          .select(
-            'id, nama_lengkap, nis, kelompok(nama_kelompok)',
-          )
+          .select('id, nama_lengkap, nis, kelompok(nama_kelompok)')
           .eq('sekolah_id', sekolahId)
-          .order('nama_lengkap');
+          .order('nama_lengkap', ascending: true);
 
       students = List<Map<String, dynamic>>.from(data);
 
@@ -139,8 +137,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
     attendance = {};
 
     for (final item in data) {
-      attendance[item['siswa_id'].toString()] =
-          item['status'].toString();
+      attendance[item['siswa_id'].toString()] = item['status'].toString();
     }
   }
 
@@ -185,9 +182,9 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
     }
   }
 
-  // FILTER SISWA BERDASARKAN KELOMPOK
+  // FILTER SISWA BERDASARKAN KELOMPOK DAN URUT A-Z
   List<Map<String, dynamic>> get filteredStudents {
-    return students.where((student) {
+    final hasil = students.where((student) {
       final kelompok = student['kelompok'];
 
       final namaKelompok = kelompok is Map
@@ -196,6 +193,23 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
 
       return namaKelompok == selectedGroup;
     }).toList();
+
+    // Mengurutkan nama siswa dari A-Z
+    hasil.sort((a, b) {
+      final namaA = (a['nama_lengkap'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
+
+      final namaB = (b['nama_lengkap'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
+
+      return namaA.compareTo(namaB);
+    });
+
+    return hasil;
   }
 
   // HITUNG STATUS KEHADIRAN

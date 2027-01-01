@@ -20,7 +20,8 @@ class _DataSiswaScreenState extends State<DataSiswaScreen> {
   final supabase = Supabase.instance.client;
 
   String searchQuery = '';
-  String selectedGroup = 'Semua';
+  String sortBy = 'Nama';
+  bool sortAscending = true;
 
   List<Map<String, String>> students = [];
 
@@ -38,6 +39,7 @@ class _DataSiswaScreenState extends State<DataSiswaScreen> {
     loadStudents();
   }
 
+  // MENGAMBIL DATA SISWA DARI SUPABASE
   Future<void> loadStudents() async {
     if (mounted) {
       setState(() {
@@ -53,77 +55,66 @@ class _DataSiswaScreenState extends State<DataSiswaScreen> {
         throw Exception('Pengguna belum login.');
       }
 
-      // Ambil sekolah milik operator yang sedang login.
       final operatorData = await supabase
           .from('operator_sekolah')
           .select('sekolah_id')
           .eq('user_id', user.id)
           .maybeSingle();
 
-      if (operatorData == null || operatorData['sekolah_id'] == null) {
-        throw Exception('Data sekolah operator tidak ditemukan.');
+      if (operatorData == null ||
+          operatorData['sekolah_id'] == null) {
+        throw Exception(
+          'Data sekolah operator tidak ditemukan.',
+        );
       }
 
       final sekolahId = operatorData['sekolah_id'];
 
-      // Ambil siswa hanya dari sekolah operator.
       final response = await supabase
           .from('siswa')
-          .select('id, nama_lengkap, nik, nis, nisn, tahun_masuk, tanggal_lahir, kelompok(nama_kelompok)')
+          .select(
+            'id, nama_lengkap, nik, nis, nisn, tahun_masuk, tanggal_lahir, kelompok(nama_kelompok)',
+          )
           .eq('sekolah_id', sekolahId)
           .order('nama_lengkap');
-      
-      final sortedResponse = List<Map<String, dynamic>>.from(response);
-
-      sortedResponse.sort((a, b) {
-        final namaA = (a['nama_lengkap'] ?? '').toString().trim().toLowerCase();
-        final namaB = (b['nama_lengkap'] ?? '').toString().trim().toLowerCase();
-
-        return namaA.compareTo(namaB);
-      });
 
       final List<Map<String, String>> loadedStudents = [];
 
-      for (final item in sortedResponse) {
-        final Map<String, dynamic> row =
-            Map<String, dynamic>.from(item);
+      for (final item in response) {
+        final row = Map<String, dynamic>.from(item);
 
         final id = row['id'];
         if (id == null) continue;
 
-        final nama = row['nama_lengkap'] is String
-            ? row['nama_lengkap'] as String
-            : '';
+        final nama = row['nama_lengkap']?.toString() ?? '';
 
         String namaKelompok = '-';
         final kelompokData = row['kelompok'];
 
         if (kelompokData is Map) {
-          final kelompok = Map<String, dynamic>.from(kelompokData);
-          namaKelompok = kelompok['nama_kelompok'] is String
-              ? kelompok['nama_kelompok'] as String
-              : '-';
-        } else if (kelompokData is List && kelompokData.isNotEmpty) {
+          namaKelompok =
+              kelompokData['nama_kelompok']?.toString() ?? '-';
+        } else if (kelompokData is List &&
+            kelompokData.isNotEmpty) {
           final dataKelompok = kelompokData.first;
 
           if (dataKelompok is Map) {
-            final kelompok = Map<String, dynamic>.from(dataKelompok);
-            namaKelompok = kelompok['nama_kelompok'] is String
-                ? kelompok['nama_kelompok'] as String
-                : '-';
+            namaKelompok =
+                dataKelompok['nama_kelompok']?.toString() ?? '-';
           }
         }
 
         loadedStudents.add({
-          'id': id is String ? id : '$id',
+          'id': id.toString(),
           'nama': nama,
           'inisial': _buatInisial(nama),
-          'nik': row['nik'] is String ? row['nik'] as String : '',
-          'nis': row['nis'] is String ? row['nis'] as String : '',
-          'nisn': row['nisn'] is String ? row['nisn'] as String : '',
+          'nik': row['nik']?.toString() ?? '',
+          'nis': row['nis']?.toString() ?? '',
+          'nisn': row['nisn']?.toString() ?? '',
           'kelompok': namaKelompok,
           'tahun_masuk': row['tahun_masuk']?.toString() ?? '',
-          'tanggal_lahir': row['tanggal_lahir']?.toString() ?? '',
+          'tanggal_lahir':
+              row['tanggal_lahir']?.toString() ?? '',
         });
       }
 
@@ -145,6 +136,7 @@ class _DataSiswaScreenState extends State<DataSiswaScreen> {
     }
   }
 
+  // MEMBUAT INISIAL NAMA SISWA
   String _buatInisial(String nama) {
     if (nama.trim().isEmpty) return '?';
 
@@ -157,17 +149,87 @@ class _DataSiswaScreenState extends State<DataSiswaScreen> {
         .toUpperCase();
   }
 
+  // MENGUBAH JENIS SORTING
+  void changeSorting(String value) {
+    setState(() {
+      if (sortBy == value) {
+        sortAscending = !sortAscending;
+      } else {
+        sortBy = value;
+        sortAscending = true;
+      }
+    });
+  }
+
+  // MEMBALIK URUTAN SORTING
+  void toggleSortDirection() {
+    setState(() {
+      sortAscending = !sortAscending;
+    });
+  }
+
+  // PROSES PENCARIAN DAN SORTING
+  List<Map<String, String>> getFilteredStudents() {
+    final result = students.where((student) {
+      final nama = student['nama'] ?? '';
+
+      return nama.toLowerCase().contains(
+            searchQuery.trim().toLowerCase(),
+          );
+    }).toList();
+
+    result.sort((a, b) {
+      int comparison;
+
+      switch (sortBy) {
+        case 'Nama':
+          comparison = (a['nama'] ?? '')
+              .toLowerCase()
+              .compareTo(
+                (b['nama'] ?? '').toLowerCase(),
+              );
+          break;
+
+        case 'NIS':
+          final nisA = a['nis'] ?? '';
+          final nisB = b['nis'] ?? '';
+
+          final angkaA = int.tryParse(nisA);
+          final angkaB = int.tryParse(nisB);
+
+          if (angkaA != null && angkaB != null) {
+            comparison = angkaA.compareTo(angkaB);
+
+            if (comparison == 0) {
+              comparison = nisA.compareTo(nisB);
+            }
+          } else {
+            comparison = nisA.compareTo(nisB);
+          }
+          break;
+
+        case 'Kelompok':
+          comparison = (a['kelompok'] ?? '')
+              .toLowerCase()
+              .compareTo(
+                (b['kelompok'] ?? '').toLowerCase(),
+              );
+          break;
+
+        default:
+          comparison = 0;
+      }
+
+      return sortAscending ? comparison : -comparison;
+    });
+
+    return result;
+  }
+
+  // TAMPILAN
   @override
   Widget build(BuildContext context) {
-    final filteredStudents = students.where((student) {
-      final nama = student['nama'] ?? '';
-      final kelompok = student['kelompok'] ?? '-';
-
-      final matchesSearch = nama.toLowerCase().contains(searchQuery.toLowerCase());
-      final matchesGroup = selectedGroup == 'Semua' || kelompok == selectedGroup;
-
-      return matchesSearch && matchesGroup;
-    }).toList();
+    final filteredStudents = getFilteredStudents();
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -176,6 +238,7 @@ class _DataSiswaScreenState extends State<DataSiswaScreen> {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
+              // PENCARIAN SISWA
               TextField(
                 onChanged: (value) {
                   setState(() {
@@ -186,8 +249,13 @@ class _DataSiswaScreenState extends State<DataSiswaScreen> {
                 cursorColor: Theme.of(context).colorScheme.primary,
                 decoration: InputDecoration(
                   hintText: 'Cari nama siswa',
-                  hintStyle: TextStyle(color: warnaTeksSekunder),
-                  prefixIcon: Icon(Icons.search, color: warnaTeksSekunder),
+                  hintStyle: TextStyle(
+                    color: warnaTeksSekunder,
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: warnaTeksSekunder,
+                  ),
                   filled: true,
                   fillColor: warnaCard,
                   border: OutlineInputBorder(
@@ -207,39 +275,97 @@ class _DataSiswaScreenState extends State<DataSiswaScreen> {
                 ),
               ),
 
-              const SizedBox(height: 15),
+              const SizedBox(height: 16),
 
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: ['Semua', 'Kelompok A', 'Kelompok B'].map((group) {
-                    final selected = selectedGroup == group;
+              // SORTING SISWA
+              Row(
+                children: [
+                  Text(
+                    'Urutkan Berdasarkan:',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: warnaTeksSekunder,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
 
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(group),
-                        selected: selected,
-                        selectedColor: const Color(0xFF1765D9),
-                        backgroundColor: warnaCard,
-                        side: BorderSide(color: warnaBorder),
-                        labelStyle: TextStyle(
-                          color: selected ? Colors.white : warnaTeks,
-                          fontSize: 11,
-                        ),
-                        onSelected: (_) {
-                          setState(() {
-                            selectedGroup = group;
-                          });
-                        },
+                  const SizedBox(width: 8),
+
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: ['Nama', 'NIS', 'Kelompok'].map((item) {
+                          final selected = sortBy == item;
+
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 7),
+                            child: ChoiceChip(
+                              label: Text(item),
+                              selected: selected,
+                              showCheckmark: false,
+                              selectedColor:const Color(0xFF1765D9),
+                              backgroundColor: warnaCard,
+                              side: BorderSide(
+                                color: selected
+                                    ? const Color(0xFF1765D9)
+                                    : warnaBorder,
+                              ),
+                              labelStyle: TextStyle(
+                                color: selected
+                                    ? Colors.white
+                                    : warnaTeks,
+                                fontSize: 11,
+                                fontWeight: selected
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                              ),
+                              onSelected: (_) {
+                                changeSorting(item);
+                              },
+                            ),
+                          );
+                        }).toList(),
                       ),
-                    );
-                  }).toList(),
+                    ),
+                  ),
+
+                  // TOMBOL ARAH SORTING
+                  IconButton(
+                    onPressed: toggleSortDirection,
+                    tooltip: sortAscending
+                        ? 'Urutan naik'
+                        : 'Urutan turun',
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      sortAscending
+                          ? Icons.arrow_upward_rounded
+                          : Icons.arrow_downward_rounded,
+                      color: const Color(0xFF1765D9),
+                      size: 21,
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 10),
+
+              // JUMLAH SISWA
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Daftar Siswa (${filteredStudents.length})',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: warnaTeks,
+                  ),
                 ),
               ),
 
-              const SizedBox(height: 15),
+              const SizedBox(height: 12),
 
+              // DAFTAR SISWA
               Expanded(
                 child: isLoading
                     ? const Center(
@@ -286,7 +412,9 @@ class _DataSiswaScreenState extends State<DataSiswaScreen> {
                             ? Center(
                                 child: Text(
                                   'Data siswa tidak ditemukan',
-                                  style: TextStyle(color: warnaTeksSekunder),
+                                  style: TextStyle(
+                                    color: warnaTeksSekunder,
+                                  ),
                                 ),
                               )
                             : RefreshIndicator(
@@ -297,24 +425,24 @@ class _DataSiswaScreenState extends State<DataSiswaScreen> {
                                   itemCount: filteredStudents.length,
                                   itemBuilder: (context, index) {
                                     final student = filteredStudents[index];
-                                    final kelompokA = student['kelompok'] == 'Kelompok A';
+
+                                    final kelompokA = student['kelompok'] =='Kelompok A';
 
                                     return Container(
-                                      margin:
-                                          const EdgeInsets.only(bottom: 10),
+                                      margin: const EdgeInsets.only(
+                                        bottom: 10,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: warnaCard,
-                                        borderRadius:
-                                            BorderRadius.circular(14),
-                                        border:
-                                            Border.all(color: warnaBorder),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: warnaBorder,
+                                        ),
                                       ),
                                       child: InkWell(
-                                        borderRadius:
-                                            BorderRadius.circular(14),
+                                        borderRadius: BorderRadius.circular(14),
                                         onTap: () async {
-                                          final hasil =
-                                              await Navigator.push< Map<String, String>>(
+                                          final hasil = await Navigator.push<Map<String, String>>(
                                             context,
                                             MaterialPageRoute(
                                               builder: (context) => DetailSiswaScreen(
@@ -332,19 +460,27 @@ class _DataSiswaScreenState extends State<DataSiswaScreen> {
                                           child: Row(
                                             children: [
                                               CircleAvatar(
-                                                backgroundColor:const Color(0xFFDCEAFF),
+                                                backgroundColor: const Color(
+                                                  0xFFDCEAFF,
+                                                ),
                                                 child: Text(
-                                                  student['inisial'] ?? '?',
+                                                  student['inisial'] ??
+                                                      '?',
                                                   style: const TextStyle(
-                                                    color: Color(0xFF1765D9),
+                                                    color: Color(
+                                                      0xFF1765D9,
+                                                    ),
                                                     fontWeight: FontWeight.bold,
                                                   ),
                                                 ),
                                               ),
+
                                               const SizedBox(width: 12),
+
                                               Expanded(
                                                 child: Column(
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
                                                   children: [
                                                     Text(
                                                       student['nama'] ?? '-',
@@ -371,28 +507,32 @@ class _DataSiswaScreenState extends State<DataSiswaScreen> {
                                                   ],
                                                 ),
                                               ),
+
                                               Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
+                                                padding: const EdgeInsets.symmetric(
                                                   horizontal: 8,
                                                   vertical: 5,
                                                 ),
                                                 decoration: BoxDecoration(
                                                   color: kelompokA
                                                       ? const Color(0xFF16A879)
-                                                          .withValues(alpha: 0.14)
+                                                      .withValues(
+                                                        alpha: 0.14,
+                                                        )
                                                       : const Color(0xFFFF9D35)
-                                                          .withValues(alpha: 0.14),
-                                                  borderRadius:
-                                                      BorderRadius.circular(20),
+                                                      .withValues(
+                                                          alpha: 0.14,
+                                                        ),
+                                                  borderRadius: BorderRadius.circular(20),
                                                 ),
                                                 child: Text(
-                                                  student['kelompok'] ?? '-',
+                                                  student['kelompok'] ??
+                                                      '-',
                                                   style: TextStyle(
                                                     fontSize: 9,
                                                     color: kelompokA
                                                         ? const Color(0xFF16A879)
-                                                        : const Color(0xFFFF9D35),
+                                                        : const Color(0xFFFF9D35)
                                                   ),
                                                 ),
                                               ),
@@ -410,6 +550,7 @@ class _DataSiswaScreenState extends State<DataSiswaScreen> {
         ),
       ),
 
+      // TOMBOL TAMBAH SISWA
       floatingActionButton: FloatingActionButton(
         backgroundColor: const Color(0xFF1765D9),
         foregroundColor: Colors.white,
@@ -428,6 +569,7 @@ class _DataSiswaScreenState extends State<DataSiswaScreen> {
         child: const Icon(Icons.add),
       ),
 
+      // BOTTOM NAVBAR
       bottomNavigationBar: BottomNavBar(
         currentIndex: 1,
         onTap: (index) {

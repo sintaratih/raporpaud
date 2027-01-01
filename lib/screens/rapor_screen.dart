@@ -107,7 +107,7 @@ class _RaporScreenState extends State<RaporScreen> {
           .from('siswa')
           .select('id, nama_lengkap, nis, kelompok(nama_kelompok)')
           .eq('sekolah_id', sekolahId!)
-          .order('nama_lengkap');
+          .order('nama_lengkap', ascending: true);
 
       students = response.map<Student>((row) {
         final kelompok = row['kelompok'];
@@ -259,9 +259,9 @@ class _RaporScreenState extends State<RaporScreen> {
               const SizedBox(height: 25),
 
               const Text(
-                'Rapor',
+                'Kelola Rapor Siswa',
                 style: TextStyle(
-                  fontSize: 30,
+                  fontSize: 16,
                   fontWeight: FontWeight.bold,
                   color: primaryBlue,
                 ),
@@ -270,7 +270,7 @@ class _RaporScreenState extends State<RaporScreen> {
               const SizedBox(height: 5),
 
               Text(
-                'Laporan perkembangan anak selama di PAUD',
+                'Pilih periode untuk melihat dan mengisi rapor siswa',
                 style: TextStyle(
                   fontSize: 14,
                   color: warnaSekunder,
